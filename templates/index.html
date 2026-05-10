@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malaysian Career Pathfinder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .option-btn { transition: all 0.2s; }
+        .option-btn:hover { transform: translateY(-1px); }
+        .progress-bar { transition: width 0.4s ease; }
+        .section-hidden { display: none !important; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-white min-h-screen font-sans antialiased">
+
+<!-- Loading overlay (hidden) -->
+<div id="loading-overlay" class="hidden fixed inset-0 bg-white bg-opacity-90 z-50 flex items-center justify-center">
+    <div class="text-center">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-blue-600 mx-auto mb-4"></div>
+        <p class="text-xl font-semibold text-gray-700">Generating your career blueprint...</p>
+    </div>
+</div>
+    <!-- ==================== LANDING ==================== -->
+    <div id="landing-section" class="flex flex-col items-center justify-center min-h-screen text-center px-6">
+        <h1 class="text-5xl font-extrabold text-blue-600 mb-4">Discover Your Career Path</h1>
+        <p class="text-xl text-gray-600 mb-8 max-w-2xl">
+            A free, adaptive assessment tailored for Malaysian students. Real local job data,
+            personalized career matches, salaries, and pathways.
+        </p>
+        <button onclick="startAssessment()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition transform hover:scale-105">
+            Start Free Assessment
+        </button>
+        <p class="mt-6 text-sm text-gray-400">Takes 2–3 minutes • No sign‑up required</p>
+    </div>
+
+    <!-- ==================== QUIZ (hidden by default) ==================== -->
+    <div id="quiz-section" class="section-hidden min-h-screen flex flex-col">
+        <nav class="bg-blue-600 text-white p-4 shadow-md">
+            <div class="max-w-3xl mx-auto flex justify-between items-center">
+                <h1 class="text-xl font-bold">Career Pathfinder</h1>
+                <span class="text-sm bg-blue-500 px-3 py-1 rounded-full">Adaptive Quiz</span>
+            </div>
+        </nav>
+        <div class="flex-1 flex items-center justify-center p-4">
+            <div id="quiz-container" class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden fade-in">
+                <!-- Progress bar -->
+                <div class="bg-gray-100 px-6 py-3">
+                    <div class="flex justify-between text-sm text-gray-500 mb-1">
+                        <span id="progress-label">Question 1</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progress-bar" class="progress-bar bg-blue-500 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- Question -->
+                <div class="p-8">
+                    <h2 id="question-text" class="text-2xl font-bold text-gray-800 mb-6">Loading...</h2>
+                    <div id="options-container" class="space-y-3 mb-4"></div>
+                    <!-- Free text input -->
+                    <div id="text-input-area" class="hidden space-y-3">
+                        <input type="text" id="free-text-input"
+                               class="w-full border border-gray-300 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                               placeholder="Type your answer here...">
+                        <button onclick="submitFreeText()" class="w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition">Submit</button>
+                    </div>
+                    <!-- Multi‑select confirm -->
+                    <div id="multi-confirm-area" class="hidden mt-4">
+                        <button onclick="submitMultiSelect()" class="w-full bg-blue-600 text-white py-3 rounded-xl hover:bg-blue-700 transition">Confirm Selection</button>
+                    </div>
+                    <!-- Help -->
+                    <div id="help-row" class="mt-6 text-center">
+                        <button onclick="handleHelp()" class="text-sm text-gray-400 underline hover:text-blue-500 transition">🤔 I'm not sure / Help</button>
+                    </div>
+                </div>
+                <!-- Footer with Back -->
+                <div id="quiz-footer" class="bg-gray-50 px-6 py-3 flex justify-between hidden">
+                    <button onclick="goBack()" class="text-gray-500 hover:text-gray-700 font-medium">← Back</button>
+                    <span class="text-gray-400 text-sm">All responses are saved</span>
+                </div>
+                <!-- Field picker (hidden) -->
+                <div id="field-picker" class="hidden p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">Select 1–3 fields you're most interested in:</h3>
+                    <div id="field-options" class="grid grid-cols-2 gap-3 mb-4"></div>
+                    <div class="flex justify-between">
+                        <button onclick="goBack()" class="text-gray-500 hover:text-gray-700 font-medium">← Back</button>
+                        <button onclick="submitFieldPreferences()" class="bg-blue-600 text-white py-2 px-6 rounded-xl hover:bg-blue-700">Continue to My Report</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== RESULTS (hidden) ==================== -->
+    <div id="results-section" class="section-hidden max-w-4xl mx-auto w-full p-4 pt-8">
+        <div class="text-center mb-8">
+            <h2 class="text-4xl font-extrabold text-blue-700 mb-2">Your Career Blueprint</h2>
+            <p class="text-gray-600">Based on your unique profile and real Malaysian market data.</p>
+        </div>
+        <div id="cards-wrapper" class="space-y-6 pb-12"></div>
+        <div class="text-center mt-8 pb-8">
+            <button onclick="location.reload()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 px-8 rounded-full transition">Take Assessment Again</button>
+        </div>
+    </div>
+    <script>
+        // ------------------------------------------------------------
+        // GLOBAL STATE
+        // ------------------------------------------------------------
+        let questionBuffer = [];    // ordered cache of loaded questions
+        let chatHistory = [];
+        let currentType = "single";              // track the current question type
+        let currentQuestion = { question: "", options: [], type: "single" };
+        let currentStep = 1;
+        const TOTAL_STEPS = 11;
+        let awaitingMultiSelect = false;
+        let currentOptions = [];
+        let selectedFields = [];
+        let userProfile = null;   // stored when AI ends interview
+        let isHelpLoading = false;   // prevent concurrent help requests
+        let isOtherFollowUp = false; // track when user chose "Other"
+        let pendingMultiOtherSelections = null;
+
+        function showFieldPicker(fields) {
+            questionEl.textContent = '';
+            optionsContainer.innerHTML = '';
+            textInputArea.classList.add('hidden');
+            multiConfirmArea.classList.add('hidden');
+            quizFooter.classList.add('hidden');
+            document.getElementById('help-row').classList.add('hidden');
+            const picker = document.getElementById('field-picker');
+            picker.classList.remove('hidden');
+            const container = document.getElementById('field-options');
+            container.innerHTML = '';
+            fields.forEach(field => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center space-x-2 p-3 bg-blue-50 rounded-xl cursor-pointer hover:bg-blue-100';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.value = field;
+                checkbox.className = 'form-checkbox h-5 w-5 text-blue-600';
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(field));
+                container.appendChild(label);
+            });
+        }
+
+        function submitFieldPreferences() {
+            const checked = Array.from(document.querySelectorAll('#field-options input:checked'))
+                                 .map(c => c.value);
+            if (checked.length === 0 || checked.length > 3) {
+                alert("Please select 1 to 3 fields.");
+                return;
+            }
+            selectedFields = checked;
+            document.getElementById('field-picker').classList.add('hidden');
+            loadingOverlay.classList.remove('hidden');
+            fetch('/api/generate_report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                   profile: userProfile,
+                   field_preferences: selectedFields
+                })
+            })
+            .then(res => res.json())
+            .then(result => {
+                loadingOverlay.classList.add('hidden');
+                if (result.is_complete) {
+                    showResults(result.data.careers);
+                } else {
+                    alert("Error generating report.");
+                }
+            })
+            .catch(err => {
+                loadingOverlay.classList.add('hidden');
+                console.error(err);
+                alert("Network error generating report.");
+            });
+            }
+
+        // DOM elements
+        const landingSection = document.getElementById('landing-section');
+        const quizSection = document.getElementById('quiz-section');
+        const resultsSection = document.getElementById('results-section');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const questionEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const textInputArea = document.getElementById('text-input-area');
+        const multiConfirmArea = document.getElementById('multi-confirm-area');
+        const progressLabel = document.getElementById('progress-label');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressBar = document.getElementById('progress-bar');
+        const quizFooter = document.getElementById('quiz-footer');
+
+        // First question (hardcoded)
+        const FIRST_QUESTION = {
+            question: "What is your highest education level?",
+            options: ["SPM", "IGCSE/O-Level", "UEC", "A-Level/STPM", "Foundation/Matriculation", "Diploma", "Other"],
+            type: "single"
+        };
+
+        // ------------------------------------------------------------
+        // TRANSITION: landing -> quiz
+        // ------------------------------------------------------------
+        function startAssessment() {
+            landingSection.classList.add('section-hidden');
+            quizSection.classList.remove('section-hidden');
+            loadingOverlay.classList.add('hidden');   // ensure overlay hidden
+            initQuiz();
+        }
+
+        function initQuiz() {
+            questionBuffer = [];
+            chatHistory = [];
+            currentStep = 1;
+            updateProgress();
+            displayQuestion(FIRST_QUESTION.question, FIRST_QUESTION.options, FIRST_QUESTION.type);
+            questionBuffer.push({
+                question: FIRST_QUESTION.question,
+                options: FIRST_QUESTION.options,
+                type: FIRST_QUESTION.type
+            });
+        }
+
+        // ------------------------------------------------------------
+        // CLIENT‑SIDE BRANCHING (education -> stream / subjects)
+        // ------------------------------------------------------------
+        function getStreamFollowUp(educationAnswer) {
+            let nextQ = "", nextOpts = [], nextType = "single";
+            if (educationAnswer.includes("A-Level") || educationAnswer.includes("STPM")) {
+                nextQ = "What subjects did you take (or are taking)? Please list them.";
+                nextOpts = []; nextType = "text";
+            } else if (educationAnswer.includes("Diploma") || educationAnswer.includes("Foundation") || educationAnswer.includes("Matriculation")){
+                nextQ = "What course did you take?";
+                nextOpts = []; nextType = "text";
+            } else if (educationAnswer.includes("UEC") || educationAnswer.includes("SPM") || educationAnswer.includes("IGCSE") || educationAnswer.includes("O-Level")) {
+                nextQ = "What stream did you take?";
+                nextOpts = ["Science", "Arts / Humanities", "Commerce / Business", "Technical / Vocational"];
+                nextType = "single";
+            } else { 
+                nextQ = "Describe your highest education level (e.g. Homeschool, Arts academy, etc.)";
+                nextOpts = []; nextType = "text";
+            }
+            return { question: nextQ, options: nextOpts, type: nextType };
+        }
+
+        // ------------------------------------------------------------
+        // DISPLAY QUESTION
+        // ------------------------------------------------------------
+        function displayQuestion(question, options, type = "single") {
+            currentType = type;   // keep track for Back button
+            currentQuestion = {
+                question: question || "",
+                options: Array.isArray(options) ? [...options] : [],
+                type: type || "single"
+            };
+            questionEl.textContent = question;
+            optionsContainer.innerHTML = '';
+            textInputArea.classList.add('hidden');
+            multiConfirmArea.classList.add('hidden');
+            document.getElementById('help-row').classList.remove('hidden');
+            currentOptions = options;
+            awaitingMultiSelect = (type === "multi");
+
+            if (type === "loading") {
+                questionEl.textContent = question || "Loading next question...";
+                return;
+            } else if (type === "multi" && options.length > 0) {
+                // checkboxes
+                options.forEach(opt => {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center space-x-3 p-3 bg-blue-50 rounded-xl cursor-pointer hover:bg-blue-100';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = opt;
+                    checkbox.className = 'form-checkbox h-5 w-5 text-blue-600';
+                    label.appendChild(checkbox);
+                    const textNode = document.createTextNode(opt);
+                    label.appendChild(textNode);
+                    if ((opt || "").toLowerCase().includes("other")) {
+                        const inlineInput = document.createElement('input');
+                        inlineInput.type = 'text';
+                        inlineInput.id = 'multi-other-input';
+                        inlineInput.placeholder = 'Please specify...';
+                        inlineInput.className = 'hidden w-full border border-gray-300 rounded-xl px-3 py-2 mt-2 focus:outline-none focus:ring-2 focus:ring-blue-500';
+                        label.appendChild(inlineInput);
+                        checkbox.addEventListener('change', () => {
+                            if (checkbox.checked) inlineInput.classList.remove('hidden');
+                            else inlineInput.classList.add('hidden');
+                        });
+                    }
+                    optionsContainer.appendChild(label);
+                });
+                multiConfirmArea.classList.remove('hidden');
+            } else if (type === "single" && options.length > 0) {
+                // buttons
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn w-full text-left bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-800 font-medium py-3 px-5 rounded-xl shadow-sm';
+                    btn.textContent = opt;
+                    btn.onclick = () => handleOptionClick(opt);
+                    optionsContainer.appendChild(btn);
+                });
+            } else {
+                // free text
+                textInputArea.classList.remove('hidden');
+                document.getElementById('free-text-input').focus();
+            }
+        }
+
+        // ------------------------------------------------------------
+        // USER ACTIONS
+        // ------------------------------------------------------------
+        async function handleOptionClick(option) {
+            if ((option || "").trim().toLowerCase() === "retry") {
+                if (questionBuffer.length >= 1) {
+                    const prev = questionBuffer[questionBuffer.length - 1];
+                    displayQuestion(prev.question, prev.options || [], prev.type || "single");
+                }
+                return;
+            }
+            if (option.toLowerCase().includes('other')) {
+                isOtherFollowUp = true;
+                textInputArea.classList.remove('hidden');
+                return;
+            }
+            await recordAnswer(option);
+        }
+
+        function submitMultiSelect() {
+            const checked = Array.from(document.querySelectorAll('#options-container input:checked'))
+                                    .map(c => c.value);
+            if (checked.length === 0) {
+                alert("Please select at least one option.");
+                return;
+            }
+            const hasOther = checked.some(v => (v || "").trim().toLowerCase().includes("other"));
+            if (hasOther) {
+                pendingMultiOtherSelections = checked.filter(v => !(v || "").trim().toLowerCase().includes("other"));
+                const inlineOther = document.getElementById('multi-other-input');
+                const otherText = inlineOther ? inlineOther.value.trim() : '';
+                if (!otherText) {
+                    alert("Please fill in your Other skill/state before confirming.");
+                    return;
+                }
+                const combined = [...pendingMultiOtherSelections, `Other: ${otherText}`];
+                pendingMultiOtherSelections = null;
+                recordAnswer(combined.join(', '));
+                return;
+            }
+            recordAnswer(checked.join(', '));
+        }
+
+        function submitFreeText() {
+            const val = document.getElementById('free-text-input').value.trim();
+            if (!val) return;
+            document.getElementById('free-text-input').value = '';
+            textInputArea.classList.add('hidden');
+            let payload = val;
+            if (isOtherFollowUp && Array.isArray(pendingMultiOtherSelections)) {
+                const combined = [...pendingMultiOtherSelections, `Other: ${val}`];
+                payload = combined.join(', ');
+            } else if (isOtherFollowUp) {
+                payload = `Other: ${val}`;
+            }
+            pendingMultiOtherSelections = null;
+            isOtherFollowUp = false;
+            recordAnswer(payload);
+        }
+
+        // ------------------------------------------------------------
+        // RECORD ANSWER & ADVANCE
+        // ------------------------------------------------------------
+        async function recordAnswer(answerText) {
+            // First answer: client‑side branching (no API)
+            if (chatHistory.length === 0) {
+                chatHistory.push({ role: "user", text: answerText });
+                const followUp = getStreamFollowUp(answerText);
+                currentStep++;
+                updateProgress();
+                displayQuestion(followUp.question, followUp.options, followUp.type);
+                questionBuffer.push({
+                    question: followUp.question,
+                    options: followUp.options || [],
+                    type: followUp.type || "single"
+                });
+                chatHistory.push({ role: "model", text: followUp.question });
+                quizFooter.classList.remove('hidden');
+                return;
+            }
+
+            // All subsequent answers
+            chatHistory.push({ role: "user", text: answerText });
+            currentStep++;
+            updateProgress();
+
+            // Normal question – show loading
+            questionEl.textContent = '...';
+            optionsContainer.innerHTML = '';
+            textInputArea.classList.add('hidden');
+            multiConfirmArea.classList.add('hidden');
+            quizFooter.classList.add('hidden');
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: answerText, history: chatHistory })
+                });
+                const result = await response.json();
+                if (result.error) {
+                    displayQuestion("Something went wrong. Please try again.", ["Retry"], "single");
+                    quizFooter.classList.remove('hidden');
+                    return;
+                }
+                if (result.is_complete) {
+                    // AI has finished the interview – store profile and show field picker
+                    if (result.profile) {
+                        userProfile = result.profile;
+                        loadingOverlay.classList.remove('hidden');
+                        fetch('/api/suggest_fields', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ profile: userProfile })
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            loadingOverlay.classList.add('hidden');
+                            showFieldPicker(data.fields);
+                        })
+                        .catch(err => {
+                            loadingOverlay.classList.add('hidden');
+                            alert("Unable to load field suggestions. Please try again.");
+                        });
+                    } else {
+                        // fallback (shouldn't happen)
+                        alert("Error: profile not received.");
+                    }
+                } else {
+                    const isFormattingRetry = (result.message || "").includes("formatting issue while generating the next question");
+                    displayQuestion(result.message, result.options || [], result.type || "single");
+                    if (!isFormattingRetry) {
+                        questionBuffer.push({
+                            question: result.message || "",
+                            options: result.options || [],
+                            type: result.type || "single"
+                        });
+                        chatHistory.push({ role: "model", text: result.message });
+                    } else {
+                        // Undo step increment for transient formatting retries.
+                        currentStep = Math.max(1, currentStep - 1);
+                        updateProgress();
+                    }
+                    quizFooter.classList.remove('hidden');
+                }
+            } catch (error) {
+                displayQuestion("Network error. Please check your connection.", ["Retry"], "single");
+                quizFooter.classList.remove('hidden');
+            }
+        }
+
+        // ------------------------------------------------------------
+        // HELP BUTTON
+        // ------------------------------------------------------------
+        async function handleHelp() {
+            // Help should not run during field-selection or results views.
+            if (!document.getElementById('field-picker').classList.contains('hidden')) return;
+            if (!resultsSection.classList.contains('section-hidden')) return;
+
+            if (isHelpLoading) return;
+            isHelpLoading = true;
+            const helpBtn = document.querySelector('[onclick="handleHelp()"]');
+            if (helpBtn) helpBtn.disabled = true;
+            questionEl.textContent = `Step ${currentStep}: Rephrasing your current question...`;
+            optionsContainer.innerHTML = '';
+            textInputArea.classList.add('hidden');
+            multiConfirmArea.classList.add('hidden');
+
+            // Add temporary help message to history
+            chatHistory.push({ role: "user", text: "[HELP] I'm confused about the present question." });
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: "[HELP] I'm confused about the present question.", history: chatHistory })
+                });
+                const result = await response.json();
+                // Remove the help message from history
+                chatHistory.pop();
+                if (!result.error && !result.is_complete) {
+                    displayQuestion(result.message, result.options || [], result.type || "single");
+                    if (questionBuffer.length > 0) {
+                        questionBuffer[questionBuffer.length - 1] = {
+                            question: result.message || "",
+                            options: result.options || [],
+                            type: result.type || "single"
+                        };
+                    }
+                    // Update the last model message with the rephrased question
+                    if (chatHistory.length > 0 && chatHistory[chatHistory.length-1].role === "model") {
+                        chatHistory[chatHistory.length-1].text = result.message;
+                    }
+                } else {
+                    // Fallback: show original question again
+                    if (chatHistory.length > 0 && chatHistory[chatHistory.length-1].role === "model") {
+                        displayQuestion(chatHistory[chatHistory.length-1].text, currentOptions || [], "single");
+                    }
+                }
+            } catch (error) {
+                console.error("Help request failed", error);
+            } finally {
+                isHelpLoading = false;
+                if (helpBtn) helpBtn.disabled = false;
+            }
+        }
+
+        // ------------------------------------------------------------
+        // PROGRESS & BACK
+        // ------------------------------------------------------------
+        function updateProgress() {
+            // Adaptive interviews can branch with follow-ups; show progress as stage-based instead of strict percent.
+            const stage = currentStep <= 4 ? "Foundation" : (currentStep <= 8 ? "Preferences" : "Finalization");
+            progressLabel.textContent = `Step ${currentStep} • ${stage}`;
+            progressPercent.textContent = `Adaptive`;
+            const approx = Math.min(90, 15 + currentStep * 6);
+            progressBar.style.width = `${approx}%`;
+        }
+
+        function goBack() {
+            if (questionBuffer.length <= 1) return;
+            questionBuffer.pop();
+            const prev = questionBuffer[questionBuffer.length - 1];
+            // Also remove the last user message and the corresponding model message from chatHistory
+            // The last exchange is at the end of chatHistory
+            if (chatHistory.length >= 2) {
+                chatHistory.pop();   // model message
+                chatHistory.pop();   // user message
+            }
+            currentStep = Math.max(1, currentStep - 1);
+            updateProgress();
+            displayQuestion(prev.question, prev.options, prev.type);
+        }
+
+        // ------------------------------------------------------------
+        // RESULTS DISPLAY
+        // ------------------------------------------------------------
+        function showResults(careers) {
+            quizSection.classList.add('section-hidden');
+            resultsSection.classList.remove('section-hidden');
+            const wrapper = document.getElementById('cards-wrapper');
+            wrapper.innerHTML = '';
+            careers.forEach((career, index) => {
+                let skillsHtml = (career.essential_skills || []).map(skill =>
+                    `<span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-0.5 rounded mr-2 mb-2 inline-block">${skill}</span>`
+                ).join('');
+                let outsideSkillsHtml = (career.skills_outside_academics || []).map(skill =>
+                    `<span class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2.5 py-0.5 rounded mr-2 mb-2 inline-block">${skill}</span>`
+                ).join('');
+                wrapper.innerHTML += `
+                    <div class="bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden hover:shadow-2xl transition duration-300">
+                        <div class="bg-blue-600 p-6 text-white flex justify-between items-center">
+                            <h3 class="text-2xl font-bold">#${index + 1} ${career.title}</h3>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+                                <p class="text-yellow-800 italic font-medium">"${career.match_reason}"</p>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                                <div>
+                                    <p class="text-gray-500 text-sm uppercase font-bold tracking-wider mb-1">💰 Expected Salary</p>
+                                    <p class="text-green-700 font-bold text-lg mb-4">${career.expected_salary}</p>
+                                    <p class="text-gray-500 text-sm uppercase font-bold tracking-wider mb-1">🏢 Work Conditions</p>
+                                    <p class="text-gray-800 mb-4">${career.work_conditions}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500 text-sm uppercase font-bold tracking-wider mb-1">📚 Malaysian Pathway</p>
+                                    <p class="text-gray-800 mb-4">${career.malaysian_pathway}</p>
+                                    <p class="text-gray-500 text-sm uppercase font-bold tracking-wider mb-1">⚠️ Market Risk</p>
+                                    <p class="text-red-700 font-medium">${career.risk_analysis}</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-4 border-t border-gray-100">
+                                <p class="text-gray-500 text-sm uppercase font-bold tracking-wider mb-2">⚡ Essential Skills to Learn</p>
+                                <div>${skillsHtml}</div>
+                            </div>
+                            <div class="mt-3">
+                                <p class="text-gray-500 text-sm uppercase font-bold tracking-wider mb-2">🧠 Skills Outside Academics</p>
+                                <div>${outsideSkillsHtml}</div>
+                            </div>
+                            <div class="mt-3 p-4 bg-emerald-50 border border-emerald-100 rounded-lg">
+                                <p class="text-emerald-800 text-sm uppercase font-bold tracking-wider mb-1">🛠️ How To Build These Skills</p>
+                                <p class="text-emerald-900">${career.how_to_obtain_skills || "Start with projects, internships, and relevant clubs to build practical evidence."}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>
